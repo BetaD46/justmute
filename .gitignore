@@ -1,0 +1,8 @@
+/target/
+/dist/
+/artifacts/qa/
+/experiments/*/target/
+/debug.log
+**/*.tmp
+**/__pycache__/
+*.pyc

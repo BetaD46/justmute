@@ -1,0 +1,46 @@
+[package]
+name = "audio-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Read-only Core Audio capture-endpoint probe for JustMute, pinned to windows 0.62.2"
+license = "MIT"
+
+[lib]
+name = "justmute_audio_probe"
+path = "src/lib.rs"
+
+[[bin]]
+name = "audio-probe"
+path = "src/main.rs"
+
+[dependencies]
+# `#[implement]` (from windows-core's proc-macro crate) expands to absolute paths
+# rooted at `::windows_core::...`. A crate that only depends on `windows` does NOT
+# have `windows_core` in its extern prelude, so the macro fails with
+# "cannot find `windows_core` in the list of imported crates". Adding windows-core
+# at the exact same version fixes it; `windows::core` is just `pub use windows_core`.
+windows-core = "=0.62.2"
+
+# Pinned to the version already present in the local Cargo cache.
+windows = { version = "=0.62.2", features = [
+    # BOOL, HWND, RPC_E_CHANGED_MODE, E_FAIL...
+    "Win32_Foundation",
+    # PKEY_Device_FriendlyName lives here in 0.62 (NOT in Win32_UI_Shell_PropertiesSystem).
+    "Win32_Devices_FunctionDiscovery",
+    # IMMDeviceEnumerator / IMMDevice / IMMDeviceCollection, eCapture / eConsole / eCommunications,
+    # MMDeviceEnumerator (the CLSID constant), DEVICE_STATE_ACTIVE, AUDIO_VOLUME_NOTIFICATION_DATA.
+    "Win32_Media_Audio",
+    # 0.62 moved IAudioEndpointVolume + IAudioEndpointVolumeCallback into Media::Audio::Endpoints.
+    "Win32_Media_Audio_Endpoints",
+    # CoInitializeEx / CoCreateInstance / CoTaskMemFree / STGM_READ / CLSCTX_ALL / COINIT_MULTITHREADED.
+    "Win32_System_Com",
+    # PROPVARIANT (+ its windows-crate Drop/Display/BSTR conversions) and IMMDevice::Activate.
+    "Win32_System_Com_StructuredStorage",
+    # REQUIRED for PROPVARIANT to exist at all (it is #[cfg(feature = "Win32_System_Variant")]).
+    "Win32_System_Variant",
+    # IPropertyStore (IMMDevice::OpenPropertyStore).
+    "Win32_UI_Shell_PropertiesSystem",
+    # PostMessageW + WM_APP for the optional IAudioEndpointVolumeCallback forwarding example.
+    "Win32_UI_WindowsAndMessaging",
+] }
